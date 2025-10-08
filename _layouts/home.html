@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ page.title }} — {{ site.title }}</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 2rem auto;
+      max-width: 45rem;
+      line-height: 1.6;
+    }
+    header {
+      margin-bottom: 2rem;
+      border-bottom: 1px solid #ccc;
+      padding-bottom: 0.5rem;
+    }
+    header a {
+      text-decoration: none;
+      color: inherit;
+    }
+    h1.site-title {
+      font-size: 1.8rem;
+      margin: 0;
+    }
+    ul.posts {
+      list-style: none;
+      padding-left: 0;
+    }
+    ul.posts li {
+      margin-bottom: 0.5rem;
+    }
+    ul.posts a {
+      text-decoration: none;
+      color: #0066cc;
+    }
+    ul.posts a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 class="site-title"><a href="{{ '/' | relative_url }}">{{ site.title }}</a></h1>
+  </header>
+
+  <main>
+    {{ content }}
+  </main>
+</body>
+</html>
