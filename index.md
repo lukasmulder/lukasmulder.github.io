@@ -2,7 +2,7 @@
 layout: home
 ---
 
-# Lukas Mulder 
+# Home
 <img src="/assets/head.jpg" alt="Lukas Mulder" style="float:right;width:200px;height:200px;">
 
 I am a PhD student under the supervision of [Jana Wagemaker](https://janawagemaker.github.io/) at the department of software science at the Radboud University. My research interests include formal methods in computer science. At the moment I'm working on Kleene algebra with hypotheses.  

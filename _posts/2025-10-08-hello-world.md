@@ -1,5 +1,6 @@
 ---
 layout: post
 title: "Hello World"
+categories: test1
 ---
-This is a test.
+Hello world!
