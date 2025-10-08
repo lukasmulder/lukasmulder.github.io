@@ -1,6 +1,6 @@
 ---
 layout: post
 title: "Hello World"
-categories: test1
+categories: Category 2
 ---
 Hello world!
