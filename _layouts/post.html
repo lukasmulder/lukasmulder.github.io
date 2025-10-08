@@ -40,10 +40,20 @@
     a.back:hover {
       text-decoration: underline;
     }
+    nav a {
+    text-decoration: none;
+    color: #333;
+    margin-right: 20px;      /* increase spacing between links */
+    font-size: 1.2rem;       /* larger text */
+    font-weight: bold;        /* optional: make links bold */
+    padding: 5px 10px;        /* small padding around links */
+    border-radius: 4px;       /* optional: rounded background on highlight */
+    }
   </style>
 </head>
 <body>
   <header>
+    <h1>{{ site.title | default: "Lukas Mulder" }}</h1>
     <nav>
       <a href="{{ '/' | relative_url }}">Home</a>
       <a href="{{ '/posts.html' | relative_url }}">Posts</a>
