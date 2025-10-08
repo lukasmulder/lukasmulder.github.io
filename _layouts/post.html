@@ -44,14 +44,19 @@
 </head>
 <body>
   <header>
-    <h1 class="site-title"><a href="{{ '/' | relative_url }}">{{ site.title }}</a></h1>
+    <h1>{{ site.title | default: "Lukas Mulder" }}</h1>
+    <nav>
+      <a href="{{ '/' | relative_url }}">Home</a>
+      <a href="{{ '/posts.html' | relative_url }}">Posts</a>
+    </nav>
   </header>
 
-  <main>
-    <h1 class="post-title">{{ page.title }}</h1>
-    <div class="post-meta">{{ page.date | date: "%B %-d, %Y" }}</div>
+  <article>
+    <h2 class="post-title">{{ page.title }}</h2>
+    <p class="post-meta">{{ page.date | date: "%B %-d, %Y" }}</p>
     {{ content }}
-    <p><a href="{{ '/' | relative_url }}" class="back">← Back to home</a></p>
-  </main>
+  </article>
+
+  <p><a href="{{ '/' | relative_url }}" class="back">← Back to home</a></p>
 </body>
 </html>

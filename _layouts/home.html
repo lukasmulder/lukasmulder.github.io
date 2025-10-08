@@ -41,11 +41,15 @@
 </head>
 <body>
   <header>
-    <h1 class="site-title"><a href="{{ '/' | relative_url }}">{{ site.title }}</a></h1>
+    <h1>{{ site.title | default: "Lukas Mulder" }}</h1>
+    <nav>
+      <a href="{{ '/' | relative_url }}">Home</a>
+      <a href="{{ '/posts.html' | relative_url }}">Posts</a>
+    </nav>
   </header>
 
-  <main>
+  <div class="content">
     {{ content }}
-  </main>
+  </div>
 </body>
 </html>
