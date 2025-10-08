@@ -1,8 +1,9 @@
 ---
-layout: home
+layout: default
 ---
 
-# Lukas Mulder ![Lukas Mulder](/assets/head.jpg)
+# Lukas Mulder 
+![Lukas Mulder](/assets/head.jpg)
 
 I am a PhD student under the supervision of [Jana Wagemaker](https://janawagemaker.github.io/) at the department of software science at the Radboud University. My research interests include formal methods in computer science. At the moment I'm working on Kleene algebra with hypotheses.  
 My master's thesis has been in foundational computer science and category theory under the supervision of [Paige North](https://paigenorth.github.io/). The thesis concerns itself with the functorial nature of the enrichment of the category of algebras in the category of coalgebras as displayed in [Coinductive control of inductive datatypes](https://arxiv.org/abs/2303.16793).
