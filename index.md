@@ -5,11 +5,12 @@ layout: home
 # Home
 <img src="/files/head.jpg" alt="Lukas Mulder" style="float:right;width:200px;height:200px;">
 
-I am a PhD student under the supervision of [Jana Wagemaker](https://janawagemaker.github.io/) at the department of software science at the Radboud University. My research interests include formal methods in computer science. At the moment I'm working on Kleene algebra with hypotheses.  
+I was a PhD student between 2024 and 2026 under the supervision of [Jana Wagemaker](https://janawagemaker.github.io/) at the department of software science at the Radboud University. My research interests include formal methods in computer science.
 My master's thesis has been in foundational computer science and category theory under the supervision of [Paige North](https://paigenorth.github.io/). The thesis concerns itself with the functorial nature of the enrichment of the category of algebras in the category of coalgebras as displayed in [Coinductive control of inductive datatypes](https://arxiv.org/abs/2303.16793).
 
 ## Writings
 
+*   Continuous Algebras with Hypotheses (2026), joint with [Damien Pous](https://perso.ens-lyon.fr/damien.pous/) and [Jana Wagemaker](https://janawagemaker.github.io/). \[[arXiv](https://arxiv.org/abs/2605.18450)\]
 *   Functoriality of Enriched Data Types (2025), joint with [Paige North](https://paigenorth.github.io/) and [Maximilien Peroux](https://www.maximilienperoux.com/). \[[arXiv](https://arxiv.org/abs/2505.06059)\]
 *   The Functorial Nature of Enriched Data Types (2024), Master's Thesis under supervision of [Paige North](https://paigenorth.github.io/). \[[pdf](files/The_Functorial_Nature_of_Enriched_Data_Types.pdf)\]
 *   Measuring Data Types (2024), joint with [Paige North](https://paigenorth.github.io/) and [Maximilien Peroux](https://www.maximilienperoux.com/). \[[arXiv](https://arxiv.org/abs/2405.14678)\]
