@@ -15,7 +15,3 @@ My master's thesis has been in foundational computer science and category theory
 *   The Functorial Nature of Enriched Data Types (2024), Master's Thesis under supervision of [Paige North](https://paigenorth.github.io/). \[[pdf](files/The_Functorial_Nature_of_Enriched_Data_Types.pdf)\]
 *   Measuring Data Types (2024), joint with [Paige North](https://paigenorth.github.io/) and [Maximilien Peroux](https://www.maximilienperoux.com/). \[[arXiv](https://arxiv.org/abs/2405.14678)\]
 *   Classifying Vector Bundles (2020), Bachelor's Thesis under supervision of [Jack Davies](https://www.jmdavies.org/home). \[[pdf](files/Classifying_Vector_Bundles.pdf)\]
-
-## Contact
-
-[lukas.mulder@ru.nl](mailto:lukas.mulder@ru.nl)
