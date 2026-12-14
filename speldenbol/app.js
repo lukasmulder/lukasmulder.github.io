@@ -20,7 +20,7 @@ const layer = L.layerGroup().addTo(map);
 const pinIcon = color => L.divIcon({className: 'pin', iconSize: [28, 42], iconAnchor: [14, 41],
   html: `<svg viewBox="0 0 28 42" width="28" height="42"><path d="M14 18V41" stroke="#ddd" stroke-width="2.5"/>
     <circle cx="14" cy="12" r="11" fill="${color}"/><circle cx="10" cy="8" r="3.5" fill="#fff9"/></svg>`});
-const RED = '#e5262f', BLUE = '#1e6fff';
+const RED = '#e5262f', YELLOW = '#ffd400';
 const COPIES = [-720, -360, 0, 360, 720]; // wereldkopieën voor eindeloos scrollen
 const putPin = (at, color) => L.marker(at, {icon: pinIcon(color), interactive: false}).addTo(layer);
 
@@ -69,7 +69,7 @@ function confirmGuess() {
     L.polyline([g, end], {color: '#fff', dashArray: '5 7'}).addTo(layer);
         bounds.extend(end);
   }
-  if (!place.geom) putPin([place.lat, place.lng + 360 * Math.round((g.lng - place.lng) / 360)], BLUE);
+  if (!place.geom) putPin([place.lat, place.lng + 360 * Math.round((g.lng - place.lng) / 360)], YELLOW);
   map.fitBounds(bounds, {padding: [40, 40], maxZoom: place.geom ? 12 : 8});
   state = 'reveal';
   show(place.name, `${km ? `${Math.round(km).toLocaleString('nl-NL')} km ernaast` : 'Raak!'}: ${pts} punten in ${s} s`,
@@ -144,9 +144,25 @@ function finish() {
 
 async function share() {
   const mine = done();
-  const time = mine.every(r => r.s != null) ? `, ⏱️ ${mine.reduce((a, r) => a + r.s, 0)} s` : '';
-  const text = `Speldenbol dag ${puzzle.number}: ${total()}/5000${time}\n` +
-    mine.map(r => CATEGORIES[r.cat][1] + square(r.score)).join(' ') + `\n${location.origin}${location.pathname}`;
+  const hasTime = mine.every(r => r.s != null);
+  const totalSeconds = hasTime ? mine.reduce((a, r) => a + r.s, 0) : null;
+
+  const rounds = mine
+    .map(r => `${CATEGORIES[r.cat][1]} ${square(r.score)}${r.score}`)
+    .join('\n');
+
+  const url = `${location.origin}${location.pathname}`.replace(/^https?:\/\//, '');
+
+  const summaryLine = hasTime
+    ? `🏁 ${total()}/5000  ⏱️ ${totalSeconds} s`
+    : `🏁 ${total()}/5000`;  const text = [ `📍 Speldenbol #${puzzle.number}`,
+    '',
+    rounds,
+    '',
+    summaryLine,
+    url
+  ].join('\n');
+
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({text});
     else { await navigator.clipboard.writeText(text); button('Gekopieerd'); }
