@@ -7,7 +7,9 @@ function haversine(a, b) {
 }
 const wrap = d => ((d + 540) % 360 + 360) % 360 - 180;
 
-const isSeam = (a, b) => Math.abs(a[0]) > 179.99 && Math.abs(b[0]) > 179.99;
+// Randen op de datumgrens of de pool zijn geen echte grenzen
+const isSeam = (a, b) => Math.abs(a[0]) > 179.99 && Math.abs(b[0]) > 179.99 ||
+  Math.abs(a[1]) > 89.99 && Math.abs(b[1]) > 89.99;
 
 function nearest(g, place) {
   if (!place.geom) return {km: haversine(g, place), at: place};

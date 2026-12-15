@@ -6,37 +6,55 @@ from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).parent
 CATS = ["land", "stad", "monument", "water", "natuur"]
+BORDER_STEP = .005  # graden (0.01 is ca. 1 km): kleiner = preciezer maar zwaarder bestand
 EASY = True  # True: alleen bekend.csv en eigen.csv. False: trek uit GeoNames/Wikidata.
-NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_%s.geojson"
+NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_%s_%s.geojson"
 CITIES = "https://download.geonames.org/export/dump/cities15000.zip"
 
 def download(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "Speldenbol/2.0 (lukasmulder.nl/speldenbol)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Bolplopper/2.0 (lukasmulder.nl/speldenbol)"})
     with urllib.request.urlopen(req, timeout=90) as r:
         return r.read()
 
-def features(layer):
-    for f in json.loads(download(NE % layer))["features"]:
+def features(layer, scale="50m"):
+    for f in json.loads(download(NE % (scale, layer)))["features"]:
         yield {k.lower(): v for k, v in f["properties"].items()}, f["geometry"]
 
-def simplify(geom):
-    """Dun punten uit en rond af, zodat days.json klein blijft."""
+def rdp(c, eps):
+    """Douglas-Peucker: houdt de vorm vast, gooit overbodige punten weg."""
+    keep, stack = {0, len(c) - 1}, [(0, len(c) - 1)]
+    while stack:
+        i, j = stack.pop()
+        (x1, y1), (x2, y2) = c[i][:2], c[j][:2]
+        dx, dy = x2 - x1, y2 - y1
+        far, at = 0, None
+        for k in range(i + 1, j):
+            if dx or dy:
+                t = max(0, min(1, ((c[k][0] - x1) * dx + (c[k][1] - y1) * dy) / (dx * dx + dy * dy)))
+            else:
+                t = 0
+            d = math.hypot(c[k][0] - x1 - t * dx, c[k][1] - y1 - t * dy)
+            if d > far:
+                far, at = d, k
+        if at is not None and far > eps:
+            keep.add(at)
+            stack += [(i, at), (at, j)]
+    return [c[k] for k in sorted(keep)]
+
+def simplify(geom, fixed=None, digits=4):
+    """Dun punten uit en rond af, zodat de bestanden klein blijven."""
     def walk(c):
         if not isinstance(c[0][0], (int, float)):
             return [walk(x) for x in c]
-        keep = [c[0]]
-        for p in c[1:-1]:
-            if math.dist(p[:2], keep[-1][:2]) > step:
-                keep.append(p)
-        keep.append(c[-1])
-        if len(keep) < 4:
-            keep = c
-        return [[round(p[0], 4), round(p[1], 4)] for p in keep]
+        keep = rdp(c, eps)
+        if len(keep) < 4 and len(c) >= 4 and c[0] == c[-1]:  # kleine ring
+            keep = c[:1] + c[len(c) // 3:len(c) // 3 + 1] + c[2 * len(c) // 3:2 * len(c) // 3 + 1] + c[-1:]
+        return [[round(p[0], digits), round(p[1], digits)] for p in keep]
     def flat(c):
         return [c] if isinstance(c[0], (int, float)) else [p for x in c for p in flat(x)]
     pts = flat(geom["coordinates"])
-    step = min(.08, max(max(p[0] for p in pts) - min(p[0] for p in pts),
-                        max(p[1] for p in pts) - min(p[1] for p in pts)) / 300)
+    eps = fixed or min(.05, max(max(p[0] for p in pts) - min(p[0] for p in pts),
+                                max(p[1] for p in pts) - min(p[1] for p in pts)) / 500)
     return {"type": geom["type"], "coordinates": walk(geom["coordinates"])}
 
 DUTCH = {"Rhein": "Rijn", "Rhine": "Rijn", "Rhin": "Rijn", "Nile": "Nijl", "Volga": "Wolga"}
@@ -160,10 +178,13 @@ def main():
         days[date.isoformat()] = picks
         print(date, ", ".join(p["name"] for p in picks))
     out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
-    borders = HERE / "countries.geojson"
+    borders = HERE / "borders.geojson"  # precieze landsgrenzen (10m), ca. 1-2 km nauwkeurig
     if not borders.exists():
-        shapes = [{"type": "Feature", "properties": {}, "geometry": g} for _, g in features("admin_0_countries")]
-        borders.write_text(json.dumps({"type": "FeatureCollection", "features": shapes}), "utf-8")
+        # Landgrenzen en kustlijn zijn aparte lijnen, dus elke grens wordt één keer getekend
+        shapes = [{"type": "Feature", "properties": {}, "geometry": simplify(g, BORDER_STEP, 2)}
+                  for layer in ("admin_0_boundary_lines_land", "coastline")
+                  for _, g in features(layer, "10m") if g]
+        borders.write_text(json.dumps({"type": "FeatureCollection", "features": shapes}, separators=(",", ":")), "utf-8")
 
 if __name__ == "__main__":
     main()

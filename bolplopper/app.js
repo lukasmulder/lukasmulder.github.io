@@ -1,10 +1,12 @@
 const $ = id => document.getElementById(id);
-const today = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Amsterdam'}).format(new Date());
+// Nieuwe puzzel om RESET_HOUR uur Nederlandse tijd (zie config.js)
+const delay = typeof RESET_HOUR === 'undefined' ? 0 : RESET_HOUR;
+const today = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Amsterdam'}).format(new Date(Date.now() - delay * 36e5));
 const RECORDS = 'speldenbol-records', START = 'speldenbol-start';
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 
-const map = L.map('map', {minZoom: 1, maxZoom: 19, zoomSnap: .5,
+const map = L.map('map', {preferCanvas: true, minZoom: 1, maxZoom: 19, zoomSnap: .5,
   maxBounds: [[-85, -1e7], [85, 1e7]], worldCopyJump: true}).setView([25, 10], 1.5);
 map.attributionControl.addAttribution('Natural Earth · GeoNames · Wikidata · © OpenStreetMap');
 if (ESRI_KEY) {
@@ -20,7 +22,7 @@ const layer = L.layerGroup().addTo(map);
 const pinIcon = color => L.divIcon({className: 'pin', iconSize: [28, 42], iconAnchor: [14, 41],
   html: `<svg viewBox="0 0 28 42" width="28" height="42"><path d="M14 18V41" stroke="#ddd" stroke-width="2.5"/>
     <circle cx="14" cy="12" r="11" fill="${color}"/><circle cx="10" cy="8" r="3.5" fill="#fff9"/></svg>`});
-const RED = '#e5262f', YELLOW = '#ffd400';
+const RED = '#e5262f', BLUE = '#1e6fff';
 const COPIES = [-720, -360, 0, 360, 720]; // wereldkopieën voor eindeloos scrollen
 const putPin = (at, color) => L.marker(at, {icon: pinIcon(color), interactive: false}).addTo(layer);
 
@@ -69,7 +71,7 @@ function confirmGuess() {
     L.polyline([g, end], {color: '#fff', dashArray: '5 7'}).addTo(layer);
         bounds.extend(end);
   }
-  if (!place.geom) putPin([place.lat, place.lng + 360 * Math.round((g.lng - place.lng) / 360)], YELLOW);
+  if (!place.geom) putPin([place.lat, place.lng + 360 * Math.round((g.lng - place.lng) / 360)], BLUE);
   map.fitBounds(bounds, {padding: [40, 40], maxZoom: place.geom ? 12 : 8});
   state = 'reveal';
   show(place.name, `${km ? `${Math.round(km).toLocaleString('nl-NL')} km ernaast` : 'Raak!'}: ${pts} punten in ${s} s`,
@@ -143,32 +145,26 @@ function finish() {
 }
 
 async function share() {
-  const mine = done();
-  const hasTime = mine.every(r => r.s != null);
-  const totalSeconds = hasTime ? mine.reduce((a, r) => a + r.s, 0) : null;
+  const mine = done(), secs = mine.reduce((x, r) => x + r.s, 0);
+  const link = location.host + location.pathname.replace(/(index\.html)?\/?$/, '');
+  const pad = n => String(n).padStart(4, '\u2007'); // cijfers onder elkaar
+  await copy([`📍 Bolplopper #${puzzle.number}`, '',
+    ...mine.map(r => `${CATEGORIES[r.cat][1]} ${square(r.score)} ${pad(r.score)}`), '',
+    `🏁 ${total()}/5000${mine.every(r => r.s != null) ? `  ⏱️ ${secs} s` : ''}`, link].join('\n'));
+}
 
-  const rounds = mine
-    .map(r => `${CATEGORIES[r.cat][1]} ${square(r.score)}${r.score}`)
-    .join('\n');
-
-  const url = `${location.origin}${location.pathname}`.replace(/^https?:\/\//, '');
-
-  const summaryLine = hasTime
-    ? `🏁 ${total()}/5000  ⏱️ ${totalSeconds} s`
-    : `🏁 ${total()}/5000`;  const text = [ `📍 Speldenbol #${puzzle.number}`,
-    '',
-    rounds,
-    '',
-    summaryLine,
-    url
-  ].join('\n');
-
-  try {
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({text});
-    else { await navigator.clipboard.writeText(text); button('Gekopieerd'); }
-  } catch (e) {
-    if (e.name !== 'AbortError') prompt('Kopieer je resultaat:', text);
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    // Reserve voor http en browsers zonder klembord-API
+    const box = document.body.appendChild(document.createElement('textarea'));
+    box.value = text;
+    box.select();
+    const ok = document.execCommand('copy');
+    box.remove();
+    if (!ok) return prompt('Kopieer je resultaat:', text);
   }
+  button('Gekopieerd');
 }
 
 map.on('click', e => {
@@ -205,17 +201,30 @@ async function getJson(url) {
   return r.json();
 }
 
-Promise.all([getJson('days.json'), getJson('countries.geojson')]).then(([data, borders]) => {
+Promise.all([getJson('days.json'), getJson('borders.geojson')]).then(([data, borders]) => {
   // Vectorgrenzen herhalen niet vanzelf: teken ook een kopie links en rechts
-  const borderLayer = L.layerGroup(COPIES.map(shift => L.geoJSON(borders, {interactive: false,
-    coordsToLatLng: ([lng, lat]) => L.latLng(lat, lng + shift),
-    style: {color: '#fff', weight: .8, opacity: .6, fill: false}})));
+  const parts = [];  // grenslijnen, zonder randen op de datumgrens
+  for (const f of borders.features) {
+    const {type, coordinates: c} = f.geometry;
+    const lines = type === 'LineString' ? [c] : type === 'MultiPolygon' ? c.flat() : c;
+    for (const ring of lines) {
+      let part = [];
+      ring.forEach((p, i) => {
+        if (i && isSeam(ring[i - 1], p)) { parts.push(part); part = []; }
+        part.push(p);
+      });
+      parts.push(part);
+    }
+  }
+  const lineWidth = () => Math.min(4, .2 + map.getZoom() * .5);  // dikker bij inzoomen
+  const borderLayer = L.layerGroup(COPIES.map(shift => L.polyline(
+    parts.map(p => p.map(([x, y]) => [y, x + shift])),
+    {interactive: false, color: '#fff', weight: lineWidth(), opacity: .85, smoothFactor: .5})));
+  map.on('zoomend', () => borderLayer.eachLayer(l => l.setStyle({weight: lineWidth()})));
   const bordersOn = typeof SHOW_BORDERS === 'undefined' || SHOW_BORDERS;
   if (bordersOn) borderLayer.addTo(map);
-  // De grenzen zijn te grof om ver ingezoomd te tonen
-  map.on('zoomend', () => map.getZoom() > 7 || !bordersOn ? borderLayer.remove() : borderLayer.addTo(map));
   map.invalidateSize();
-  if (location.hostname === 'localhost' && location.search === '?reset') {
+  if (location.hostname === 'localhost' && location.search === '?reset' && (typeof ALLOW_RESET === 'undefined' || ALLOW_RESET)) {
     save(RECORDS, load(RECORDS, []).filter(r => r.d !== today));
     localStorage.removeItem(START); localStorage.removeItem('speldenbol-' + today);
   }

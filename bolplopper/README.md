@@ -1,4 +1,4 @@
-# Speldenbol
+# Bolplopper
 
 Testen (Python 3.9+), vanuit deze map:
 
