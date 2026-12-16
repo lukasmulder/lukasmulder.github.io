@@ -1,18 +1,28 @@
-"""Maakt days.json. Gebruik: python generate.py [aantal_dagen] [--opnieuw]"""
-import csv, io, json, math, random, sys, time, urllib.parse, urllib.request, zipfile
+"""Maakt de puzzels in days/. Gebruik: python generate.py [aantal_dagen] [--opnieuw]
+Eenmalig: pip install shapely"""
+import csv, json, math, random, re, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
+try:
+    import numpy as np
+    import shapely
+    from shapely.geometry import Point, mapping, shape
+    from shapely.validation import make_valid
+except ImportError:
+    sys.exit("Installeer eerst shapely: pip install shapely")
 
 HERE = Path(__file__).parent
+DAYS = HERE / "days"
 CATS = ["land", "stad", "monument", "water", "natuur"]
-BORDER_STEP = .005  # graden (0.01 is ca. 1 km): kleiner = preciezer maar zwaarder bestand
-EASY = True  # True: alleen bekend.csv en eigen.csv. False: trek uit GeoNames/Wikidata.
+BORDER_STEP = .01   # graden (0.01 is ca. 1 km): groter = sneller, kleiner = preciezer
+PAD_KM = 1          # marge waarbinnen een gok als perfect telt
+SMALL_KM2 = 67      # kleiner dan De Bilt (67 km2) krijgt de marge; groter niet
 NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_%s_%s.geojson"
-CITIES = "https://download.geonames.org/export/dump/cities15000.zip"
+DUTCH = {"Rhein": "Rijn", "Rhine": "Rijn", "Rhin": "Rijn", "Nile": "Nijl", "Volga": "Wolga"}
 
 def download(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "Bolplopper/2.0 (lukasmulder.nl/speldenbol)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Bolplopper/3.0 (lukasmulder.nl/bolplopper)"})
     with urllib.request.urlopen(req, timeout=90) as r:
         return r.read()
 
@@ -29,10 +39,7 @@ def rdp(c, eps):
         dx, dy = x2 - x1, y2 - y1
         far, at = 0, None
         for k in range(i + 1, j):
-            if dx or dy:
-                t = max(0, min(1, ((c[k][0] - x1) * dx + (c[k][1] - y1) * dy) / (dx * dx + dy * dy)))
-            else:
-                t = 0
+            t = max(0, min(1, ((c[k][0] - x1) * dx + (c[k][1] - y1) * dy) / (dx * dx + dy * dy))) if dx or dy else 0
             d = math.hypot(c[k][0] - x1 - t * dx, c[k][1] - y1 - t * dy)
             if d > far:
                 far, at = d, k
@@ -57,134 +64,145 @@ def simplify(geom, fixed=None, digits=4):
                                 max(p[1] for p in pts) - min(p[1] for p in pts)) / 500)
     return {"type": geom["type"], "coordinates": walk(geom["coordinates"])}
 
-DUTCH = {"Rhein": "Rijn", "Rhine": "Rijn", "Rhin": "Rijn", "Nile": "Nijl", "Volga": "Wolga"}
-
-def named(layer, max_rank, top=None, classes=None):
+def named(layer):
     """Natural Earth-gebieden op naam; losse stukken (rivieren) worden samengevoegd."""
     found = {}
     for p, g in features(layer):
         name = p.get("name_nl") or p.get("name")
-        name = DUTCH.get(name, name)
-        if (name and g and p.get("scalerank", 9) <= max_rank
-                and (not classes or p.get("featurecla", "").lower() in classes)):
-            found.setdefault(name, []).append(g)
-    out = []
-    # "Bekendste" = grootste: veel punten betekent een grote zee, rivier of gebergte
-    biggest = sorted(found.items(), key=lambda kv: -len(str(kv[1])))[:top]
-    for name, geoms in biggest:
-        kind = geoms[0]["type"].replace("Multi", "")
+        if name and g:
+            found.setdefault(DUTCH.get(name, name), []).append(g)
+    out = {}
+    for name, geoms in found.items():
         parts = []
         for g in geoms:
             parts += g["coordinates"] if g["type"].startswith("Multi") else [g["coordinates"]]
-        out.append({"name": name, "geom": {"type": "Multi" + kind, "coordinates": parts}})
+        out[name] = {"type": "Multi" + geoms[0]["type"].replace("Multi", ""), "coordinates": parts}
     return out
 
-def wikidata(where):
-    q = ("SELECT DISTINCT ?item ?itemLabel ?c WHERE { " + where +
-         ' ?item wdt:P625 ?c. SERVICE wikibase:label { bd:serviceParam wikibase:language "nl,en". } } LIMIT 800')
-    url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q)
-    out = []
-    for row in json.loads(download(url))["results"]["bindings"]:
-        lng, lat = map(float, row["c"]["value"][6:-1].split())
-        out.append({"name": row["itemLabel"]["value"], "lat": lat, "lng": lng})
-    return out
-
-def pools():
-    with zipfile.ZipFile(io.BytesIO(download(CITIES))) as z:
-        rows = [l.split("\t") for l in z.read("cities15000.txt").decode("utf-8").splitlines()]
-    rows = sorted((f for f in rows if f[7] != "PPLX"), key=lambda f: -int(f[14]))
-    famous = rows[:150] + [f for f in rows[150:] if f[7] == "PPLC" and int(f[14]) > 1_000_000]
-    return {
-        "land": [{"name": p.get("name_nl") or p["name"], "geom": g}
-                 for p, g in features("admin_0_countries") if p["pop_est"] > 1_000_000],
-        "stad": [{"name": f[1], "lat": float(f[4]), "lng": float(f[5])} for f in famous],
-        "water": named("geography_marine_polys", 1) + named("lakes", 2, 25) + named("rivers_lake_centerlines", 3, 40),
-        # Bekendheid = aantal Wikipedia-talen (sitelinks)
-        "monument": wikidata("?item wdt:P1435 ?h; wikibase:sitelinks ?n. FILTER(?n > 70) "
-                             "MINUS { ?item wdt:P1082 ?pop }"),
-        "natuur": named("geography_regions_polys", 2, 40, ("range/mtn", "desert", "island group")) + wikidata(
-            "VALUES ?t { wd:Q46169 wd:Q8502 wd:Q46831 wd:Q8072 wd:Q34038 wd:Q33837 wd:Q8514 wd:Q150784 wd:Q35666 } "
-            "?item wdt:P31 ?t; wikibase:sitelinks ?n. FILTER(?n > 50)"),
-    }
-
-def outline(place):
-    """Zoek de omtrek van een monument of natuurgebied in OpenStreetMap."""
-    time.sleep(1.1)  # gebruiksregel Nominatim: max 1 verzoek per seconde
-    url = ("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&polygon_geojson=1"
-           "&polygon_threshold=0.001&accept-language=nl&q=" + urllib.parse.quote(place["name"]))
-    try:
-        hit = json.loads(download(url))[0]
-        near = "lat" not in place or math.dist(
-            (place["lat"], place["lng"]), (float(hit["lat"]), float(hit["lon"]))) < 2
-        if near and hit["geojson"]["type"] in ("Polygon", "MultiPolygon"):
-            return {"name": place["name"], "geom": hit["geojson"]}
-        if near and "lat" not in place:
-            return {"name": place["name"], "lat": float(hit["lat"]), "lng": float(hit["lon"])}
-    except Exception as e:
-        print("Geen omtrek voor", place["name"], e)
-    return place
-
-def read_places(filename):
-    own = {c: [] for c in CATS}
-    with open(HERE / filename, encoding="utf-8") as f:
+def read_places():
+    pool = {c: [] for c in CATS}
+    with open(HERE / "plekken.csv", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             place = {"name": r["name"]}
+            if r["art"]:
+                place["art"] = r["art"]
+            if r["zoek"]:
+                place["zoek"] = r["zoek"]  # zoeknaam in OpenStreetMap, als die afwijkt
             if r["lat"]:
                 place.update(lat=float(r["lat"]), lng=float(r["lng"]))
-            own[r["cat"]].append(place)
-    return own
+            pool[r["cat"]].append(place)
+    return pool
+
+def outline(place, cat):
+    """Zoek de omtrek van een stad, monument of natuurgebied in OpenStreetMap."""
+    short = re.sub(r"^(Nationaal Park|National Park|Kasteel|Paleis) ", "", place["name"])
+    names = list(dict.fromkeys([place.get("zoek", place["name"]), place["name"], short]))
+    # Steden eerst als stad, daarna zonder filter (Istanbul is in OSM bijvoorbeeld een provincie)
+    filters = ["&featureType=city", ""] if cat == "stad" else [""]
+    first = None
+    for kind in filters:
+        for query in names:
+            time.sleep(1.1)  # gebruiksregel Nominatim: max 1 verzoek per seconde
+            url = ("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&polygon_geojson=1"
+                   "&polygon_threshold=0.001&accept-language=nl" + kind + "&q=" + urllib.parse.quote(query))
+            try:
+                hits = json.loads(download(url))
+            except Exception as e:
+                print("Zoeken mislukt voor", query, e)
+                continue
+            for hit in hits:
+                if "lat" in place and math.dist((place["lat"], place["lng"]), (float(hit["lat"]), float(hit["lon"]))) > 5:
+                    continue  # verkeerde plek met dezelfde naam
+                if hit["geojson"]["type"] in ("Polygon", "MultiPolygon"):
+                    return {**{k: v for k, v in place.items() if k not in ("lat", "lng", "zoek")}, "geom": hit["geojson"]}
+                first = first or hit
+    if first and "lat" not in place:
+        return {**place, "lat": float(first["lat"]), "lng": float(first["lon"])}
+    print("Geen omtrek voor", place["name"], "- ik gebruik een cirkel van", PAD_KM, "km")
+    return place
+
+def pad(place):
+    """Punten worden een cirkel, rivieren en gebieden kleiner dan De Bilt worden PAD_KM breder.
+    Het resultaat is gewoon een gebied: wie daarbinnen prikt, scoort perfect."""
+    if "geom" in place:
+        g = make_valid(shape(place["geom"]))
+        g = shapely.transform(g, flat)
+        if g.geom_type not in ("LineString", "MultiLineString") and g.area * 111.2 ** 2 >= SMALL_KM2:
+            return place, False
+        g = g.simplify(.002)
+    else:
+        g = shapely.transform(Point(place["lng"], place["lat"]), flat)
+    big = shapely.transform(g.buffer(PAD_KM / 111.2, quad_segs=6), unflat)
+    return {**place, "geom": json.loads(json.dumps(mapping(big)))}, True
+
+# Lengtegraden krimpen richting de polen: schaal ze zodat 1 graad overal ca. 111 km is
+flat = lambda c: np.column_stack((c[:, 0] * np.cos(np.radians(c[:, 1])), c[:, 1]))
+unflat = lambda c: np.column_stack((c[:, 0] / np.cos(np.radians(c[:, 1])), c[:, 1]))
+
+def day_file(date):
+    return DAYS / f"{date}.json"
+
+def write_json(path, data):
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
 
 def main():
     args = [a for a in sys.argv[1:] if a.isdigit()]
     n = int(args[0]) if args else 60
-    out = HERE / "days.json"
-    data = json.loads(out.read_text("utf-8")) if out.exists() else {"days": {}}
-    days = data["days"]
     today = datetime.now(ZoneInfo("Europe/Amsterdam")).date()
-    data.setdefault("start", today.isoformat())
+    DAYS.mkdir(exist_ok=True)
+    start = today.isoformat()
+    old = HERE / "days.json"
+    if old.exists():  # eenmalig: het oude, ene bestand opsplitsen in een bestand per dag
+        data = json.loads(old.read_text("utf-8"))
+        start = data["start"]
+        for date, places in data["days"].items():
+            write_json(day_file(date), places)
+        old.unlink()
+    elif (DAYS / "index.json").exists():
+        start = json.loads((DAYS / "index.json").read_text("utf-8"))["start"]
     if "--opnieuw" in sys.argv:  # vandaag en later opnieuw maken
-        for key in [k for k in days if k >= today.isoformat()]:
-            del days[key]
-    own = read_places("eigen.csv")
-    pool = read_places("bekend.csv") if EASY else pools()
-    if EASY:  # omtrekken van landen en water uit Natural Earth
-        shapes = {"land": [(p.get("name_nl"), g) for p, g in features("admin_0_countries")],
-                  "water": [(x["name"], x["geom"]) for layer in
-                            ("geography_marine_polys", "lakes", "rivers_lake_centerlines")
-                            for x in named(layer, 99)]}
-        for cat, found in shapes.items():
-            found = dict(found)
-            for p in pool[cat]:
-                if p["name"] in found:
-                    p["geom"] = found[p["name"]]
-    last = {p["name"]: d for d in sorted(days) for p in days[d]}  # laatst gebruikt
+        for f in DAYS.glob("2*.json"):
+            if f.stem >= today.isoformat():
+                f.unlink()
+
+    pool = read_places()
+    for cat, layers in {"land": ["admin_0_countries"], "water": [
+            "geography_marine_polys", "lakes", "rivers_lake_centerlines"]}.items():
+        shapes = {k: v for layer in layers for k, v in named(layer).items()}
+        for p in pool[cat]:
+            if p["name"] in shapes:
+                p["geom"] = shapes[p["name"]]
+    last = {}  # wanneer is een plek voor het laatst gebruikt?
+    for f in sorted(DAYS.glob("2*.json")):
+        for p in json.loads(f.read_text("utf-8")):
+            last[p["name"]] = f.stem
+
     for i in range(n):
-        date = today + timedelta(days=i)
-        old = days.get(date.isoformat())
-        if old and ("cat" in old[0] or i == 0):
+        date = (today + timedelta(days=i)).isoformat()
+        if day_file(date).exists():
             continue
         picks = []
         for cat in CATS:
-            fresh = [p for p in own[cat] if p["name"] not in last]
-            options = fresh or pool[cat] + own[cat]
-            oldest = min(last.get(p["name"], "") for p in options)
-            p = random.choice([p for p in options if last.get(p["name"], "") == oldest])
-            last[p["name"]] = date.isoformat()
-            if "geom" not in p and (cat in ("natuur", "monument") or "lat" not in p):
-                p = outline(p)
+            oldest = min(last.get(p["name"], "") for p in pool[cat])
+            p = random.choice([p for p in pool[cat] if last.get(p["name"], "") == oldest])
+            last[p["name"]] = date
+            if "geom" not in p and ("lat" not in p or cat in ("stad", "monument", "natuur")):
+                p = outline(p, cat)
+            p, padded = pad(p)
             if "geom" in p:
-                p = {**p, "geom": simplify(p["geom"])}
-            picks.append({"cat": cat, **p})
-        days[date.isoformat()] = picks
+                p = {**p, "geom": simplify(p["geom"], .002 if padded else None)}
+            picks.append({"cat": cat, **{k: v for k, v in p.items() if k != "zoek"}})
+        write_json(day_file(date), picks)
         print(date, ", ".join(p["name"] for p in picks))
-    out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
-    borders = HERE / "borders.geojson"  # precieze landsgrenzen (10m), ca. 1-2 km nauwkeurig
+    write_json(DAYS / "index.json", {"start": start})
+
+    borders = HERE / "borders.geojson"
     if not borders.exists():
         # Landgrenzen en kustlijn zijn aparte lijnen, dus elke grens wordt één keer getekend
         shapes = [{"type": "Feature", "properties": {}, "geometry": simplify(g, BORDER_STEP, 2)}
                   for layer in ("admin_0_boundary_lines_land", "coastline")
                   for _, g in features(layer, "10m") if g]
-        borders.write_text(json.dumps({"type": "FeatureCollection", "features": shapes}, separators=(",", ":")), "utf-8")
+        write_json(borders, {"type": "FeatureCollection", "features": shapes})
 
 if __name__ == "__main__":
     main()

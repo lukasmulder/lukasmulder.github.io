@@ -1,25 +1,23 @@
 # Bolplopper
 
-Testen (Python 3.9+), vanuit deze map:
+Dagelijks kaartspel: prik vijf plekken op de kaart.
 
-    python generate.py          # haalt data op, maakt 60 dagen
-    python -m http.server 8000  # open http://localhost:8000
+## Lokaal testen (Python 3.9+)
 
-Windows: eerst `pip install tzdata`.
+    pip install shapely tzdata    # eenmalig (tzdata alleen op Windows)
+    py generate.py                # maakt 60 dagen in days/ en borders.geojson
+    py -m http.server 8000        # open http://localhost:8000
 
-- Op je laptop telefoonformaat testen: browser devtools, apparaatmodus.
-- Opnieuw spelen: in de console `localStorage.clear()` en herladen.
-- Online: zet alle bestanden in een GitHub-repo en zet GitHub Pages aan.
-- Nieuwe dagen: draai `generate.py` opnieuw en push `days.json`. Bestaande dagen blijven gelijk.
-- Data: GeoNames (CC BY 4.0), Natural Earth (publiek domein), satellietbeeld Esri World Imagery (API key nodig), anders NASA Blue Marble.
+- Opnieuw spelen: `http://localhost:8000/?reset`
+- Nieuwe dagen toevoegen: `py generate.py`. Bestaande dagen blijven gelijk.
+- Vandaag en later opnieuw maken: `py generate.py --opnieuw`
+- Andere plekken: pas `plekken.csv` aan (cat, art = de/het, name, lat, lng; coördinaten mogen leeg bij land en water).
+- Instellingen: `config.js` (Esri-key, `SHOW_BORDERS`, `ALLOW_RESET`, `RESET_HOUR`).
+- Marge voor een perfecte score: `PAD_KM` in `generate.py` (nu 1 km).
+- Grenzen preciezer of sneller: `BORDER_STEP` in `generate.py`; verwijder `borders.geojson` en draai het script opnieuw.
 
-## Versie 2
-- `config.js`: je Esri-key. `eigen.csv`: eigen plekken (land, stad, water, monument of natuur), die gaan voor. lat/lng mag leeg.
-- Eerste keer: `py generate.py --vandaag`, open daarna `/?reset`.
-- Publiceren: alle .html-, .js-, .json- en .geojson-bestanden.
-- Extra data: Wikidata (CC0), OpenStreetMap (ODbL).
+## Online
 
-## Versie 3
-- `bekend.csv`: makkelijke plekken. `EASY = False` in generate.py trekt weer uit GeoNames/Wikidata.
-- `py generate.py --opnieuw` maakt vandaag en alle latere dagen opnieuw.
-- Grenzen uit: `const SHOW_BORDERS = false;` in config.js.
+Zet alles in de map `bolplopper` van je GitHub Pages-repo, inclusief `days/` en `borders.geojson`.
+
+Data: Natural Earth (publiek domein), OpenStreetMap (ODbL), satellietbeeld Esri World Imagery of NASA Blue Marble.

@@ -1,0 +1,149 @@
+cat,art,name,lat,lng,zoek
+land,,Nederland,,,Netherlands
+land,,België,,,Belgium
+land,,Duitsland,,,Germany
+land,,Frankrijk,,,France
+land,,Spanje,,,Spain
+land,,Italië,,,Italy
+land,,Portugal,,,Portugal
+land,het,Verenigd Koninkrijk,,,United Kingdom
+land,,Ierland,,,Ireland
+land,,Zwitserland,,,Switzerland
+land,,Oostenrijk,,,Austria
+land,,Denemarken,,,Denmark
+land,,Noorwegen,,,Norway
+land,,Zweden,,,Sweden
+land,,Finland,,,Finland
+land,,IJsland,,,Iceland
+land,,Polen,,,Poland
+land,,Griekenland,,,Greece
+land,,Turkije,,,Turkey
+land,,Marokko,,,Morocco
+land,,Egypte,,,Egypt
+land,,Zuid-Afrika,,,South Africa
+land,,Suriname,,,Suriname
+land,,Indonesië,,,Indonesia
+land,,Japan,,,Japan
+land,,India,,,India
+land,,Australië,,,Australia
+land,,Nieuw-Zeeland,,,New Zealand
+land,,Canada,,,Canada
+land,,Brazilië,,,Brazil
+land,,Argentinië,,,Argentina
+land,,Mexico,,,Mexico
+stad,,Amsterdam,52.37,4.90,Amsterdam
+stad,,Rotterdam,51.92,4.48,Rotterdam
+stad,,Utrecht,52.09,5.12,Utrecht
+stad,,Maastricht,50.85,5.69,Maastricht
+stad,,Groningen,53.22,6.57,Groningen
+stad,,Brussel,50.85,4.35,Brussels
+stad,,Antwerpen,51.22,4.40,Antwerpen
+stad,,Parijs,48.86,2.35,Paris
+stad,,Londen,51.51,-0.13,London
+stad,,Berlijn,52.52,13.41,Berlin
+stad,,München,48.14,11.58,München
+stad,,Keulen,50.94,6.96,Köln
+stad,,Madrid,40.42,-3.70,Madrid
+stad,,Barcelona,41.39,2.17,Barcelona
+stad,,Rome,41.90,12.50,Roma
+stad,,Venetië,45.44,12.32,Venezia
+stad,,Lissabon,38.72,-9.14,Lisboa
+stad,,Wenen,48.21,16.37,Wien
+stad,,Praag,50.08,14.44,Praha
+stad,,Kopenhagen,55.68,12.57,København
+stad,,Stockholm,59.33,18.07,Stockholm
+stad,,Athene,37.98,23.73,Athens
+stad,,Istanbul,41.01,28.98,Istanbul
+stad,,Moskou,55.76,37.62,Moscow
+stad,,New York,40.71,-74.01,New York
+stad,,Los Angeles,34.05,-118.24,Los Angeles
+stad,,Tokio,35.68,139.69,Tokyo
+stad,,Peking,39.90,116.40,Beijing
+stad,,Sydney,-33.87,151.21,Sydney
+stad,,Rio de Janeiro,-22.91,-43.17,Rio de Janeiro
+stad,,Caïro,30.04,31.24,Cairo
+stad,,Dubai,25.20,55.27,Dubai
+monument,de,Eiffeltoren,48.858,2.294,Eiffel Tower
+monument,het,Colosseum,41.890,12.492,Colosseo
+monument,de,Big Ben,51.501,-0.125,Elizabeth Tower
+monument,de,Tower Bridge,51.505,-0.075,Tower Bridge
+monument,de,Sagrada Família,41.404,2.174,Sagrada Família
+monument,de,Toren van Pisa,43.723,10.397,Leaning Tower of Pisa
+monument,de,Akropolis,37.972,23.726,Acropolis of Athens
+monument,de,Brandenburger Tor,52.516,13.378,Brandenburger Tor
+monument,het,Atomium,50.895,4.341,Atomium
+monument,het,Vrijheidsbeeld,40.689,-74.045,Statue of Liberty
+monument,het,Witte Huis,38.898,-77.037,White House
+monument,de,Golden Gate Bridge,37.820,-122.478,Golden Gate Bridge
+monument,de,Piramide van Cheops,29.979,31.134,Great Pyramid of Giza
+monument,de,Taj Mahal,27.175,78.042,Taj Mahal
+monument,het,Sydney Opera House,-33.857,151.215,Sydney Opera House
+monument,,Christus de Verlosser,-22.952,-43.211,Christ the Redeemer
+monument,,Machu Picchu,-13.163,-72.545,Machu Picchu
+monument,het,Rijksmuseum,52.360,4.885,Rijksmuseum
+monument,de,Domtoren,52.091,5.121,Domtoren Utrecht
+monument,de,Erasmusbrug,51.909,4.487,Erasmusbrug
+monument,het,Vredespaleis,52.087,4.295,Peace Palace
+monument,,Paleis Het Loo,52.234,5.946,Paleis Het Loo
+monument,het,Muiderslot,52.334,5.072,Muiderslot
+monument,de,Euromast,51.905,4.466,Euromast
+monument,,Stonehenge,51.179,-1.826,Stonehenge
+monument,,Kasteel Neuschwanstein,47.558,10.750,Schloss Neuschwanstein
+monument,de,Sint-Pietersbasiliek,41.902,12.454,St. Peter's Basilica
+monument,de,Burj Khalifa,25.197,55.274,Burj Khalifa
+water,de,Noordzee,,,North Sea
+water,de,Oostzee,,,Baltic Sea
+water,de,Middellandse Zee,,,Mediterranean Sea
+water,de,Zwarte Zee,,,Black Sea
+water,de,Kaspische Zee,,,Caspian Sea
+water,de,Rode Zee,,,Red Sea
+water,de,Caraïbische Zee,,,Caribbean Sea
+water,de,Golf van Mexico,,,Gulf of Mexico
+water,de,Atlantische Oceaan,,,Atlantic Ocean
+water,de,Grote Oceaan,,,Pacific Ocean
+water,de,Indische Oceaan,,,Indian Ocean
+water,de,Noordelijke IJszee,,,Arctic Ocean
+water,de,Golf van Biskaje,,,Bay of Biscay
+water,de,Adriatische Zee,,,Adriatic Sea
+water,de,Ierse Zee,,,Irish Sea
+water,de,Perzische Golf,,,Persian Gulf
+water,het,Victoriameer,,,Lake Victoria
+water,het,Baikalmeer,,,Lake Baikal
+water,het,Michiganmeer,,,Lake Michigan
+water,het,Ladogameer,,,Lake Ladoga
+water,de,Rijn,,,Rhine
+water,de,Donau,,,Danube
+water,de,Nijl,,,Nile
+water,de,Amazonas,,,Amazon River
+water,de,Mississippi,,,Mississippi River
+water,de,Wolga,,,Volga
+water,de,Seine,,,Seine
+water,de,Ganges,,,Ganges
+natuur,,Nationaal Park De Hoge Veluwe,52.08,5.83,Hoge Veluwe
+natuur,de,Waddenzee,53.27,5.25,Wadden Sea
+natuur,,Texel,53.08,4.80,Texel
+natuur,de,Biesbosch,51.75,4.82,Biesbosch
+natuur,de,Oostvaardersplassen,52.45,5.36,Oostvaardersplassen
+natuur,de,Ardennen,50.20,5.70,Ardennes
+natuur,het,Zwarte Woud,48.20,8.20,Schwarzwald
+natuur,de,Alpen,46.50,10.00,Alps
+natuur,de,Pyreneeën,42.66,1.00,Pyrenees
+natuur,de,Himalaya,28.60,84.00,Himalayas
+natuur,de,Mont Blanc,45.833,6.865,Mont Blanc
+natuur,de,Matterhorn,45.976,7.658,Matterhorn
+natuur,de,Vesuvius,40.821,14.426,Vesuvio
+natuur,de,Etna,37.751,14.993,Mount Etna
+natuur,de,Kilimanjaro,-3.076,37.353,Mount Kilimanjaro
+natuur,de,Mount Everest,27.988,86.925,Mount Everest
+natuur,de,Fuji,35.361,138.727,Mount Fuji
+natuur,de,Grand Canyon,36.10,-112.11,Grand Canyon
+natuur,,Yellowstone National Park,44.60,-110.50,Yellowstone National Park
+natuur,,Yosemite National Park,37.85,-119.55,Yosemite National Park
+natuur,de,Niagarawatervallen,43.08,-79.07,Niagara Falls
+natuur,de,Victoriawatervallen,-17.924,25.857,Victoria Falls
+natuur,de,Sahara,23.00,12.00,Sahara
+natuur,het,Groot Barrièrerif,-18.29,147.70,Great Barrier Reef
+natuur,,Uluru,-25.344,131.036,Uluru
+natuur,de,Serengeti,-2.33,34.83,Serengeti National Park
+natuur,,Gran Canaria,27.96,-15.59,Gran Canaria
+natuur,,Kreta,35.24,24.81,Crete

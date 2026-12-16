@@ -13,22 +13,37 @@ function perDay(records) {
     score: days[d].reduce((a, r) => a + r.score, 0),
     s: days[d].every(r => r.s != null) ? days[d].reduce((a, r) => a + r.s, 0) : null}));
 }
-function chart(values) {
-  if (!values.length) return '<p>Nog geen gegevens.</p>';
-  const max = Math.max(...values, 1);
-  const pts = values.map((v, i) => [values.length > 1 ? 4 + i * 292 / (values.length - 1) : 150, 84 - v / max * 72]);
-  return `<svg viewBox="0 0 300 90"><polyline points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="2"/>` +
-    pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="currentColor"/>`).join('') +
-    `</svg><p>hoogste: ${nl(max)}</p>`;
+// Lijngrafiek met assen. De y-as zoomt in op jouw bereik.
+function chart(points) {  // points: [{d: datum, v: waarde}]
+  if (!points.length) return '<p>Nog geen gegevens.</p>';
+  const vs = points.map(p => p.v), min = Math.min(...vs), max = Math.max(...vs);
+  const margin = (max - min) * .15 || Math.max(max * .1, 1);
+  const lo = Math.max(0, min - margin), hi = max + margin;
+  const [left, right, top, bottom] = [36, 294, 8, 112];  // plotgebied in een viewBox van 300 x 130
+  const n = points.length;
+  const x = i => n > 1 ? left + i * (right - left) / (n - 1) : (left + right) / 2;
+  const y = v => bottom - (v - lo) / (hi - lo) * (bottom - top);
+  const date = d => new Date(d + 'T12:00:00').toLocaleDateString('nl-NL', {day: 'numeric', month: 'short'});
+  const text = (tx, ty, anchor, label) =>
+    `<text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="9" fill="currentColor" opacity=".7">${label}</text>`;
+  const grid = [0, 1, 2, 3].map(k => lo + (hi - lo) * k / 3).map(v =>
+    `<line x1="${left}" x2="${right}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".15"/>` +
+    text(left - 4, y(v) + 3, 'end', nl(v))).join('');
+  const ticks = [...new Set([0, Math.floor((n - 1) / 2), n - 1])].map(i =>
+    text(x(i), bottom + 14, n === 1 ? 'middle' : i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle', date(points[i].d))).join('');
+  const line = points.map((p, i) => [x(i), y(p.v)]);
+  return `<svg viewBox="0 0 300 130">${grid}<line x1="${left}" x2="${left}" y1="${top}" y2="${bottom}" stroke="currentColor" opacity=".4"/>` +
+    `<polyline points="${line.join(' ')}" fill="none" stroke="currentColor" stroke-width="2"/>` +
+    line.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="currentColor"/>`).join('') + ticks + '</svg>';
 }
 const summary = (a, unit) => a.length
   ? `<p>Gemiddeld ${nl(mean(a))}${unit}, variantie ${nl(variance(a))} (σ ${nl(Math.sqrt(variance(a)))})</p>` : '';
 
 const STATS = [
-  {title: 'Score per dag', html: (r, days) => chart(days.map(x => x.score)) + summary(days.map(x => x.score), ' punten')},
+  {title: 'Score per dag', html: (r, days) => chart(days.map(x => ({d: x.d, v: x.score}))) + summary(days.map(x => x.score), ' punten')},
   {title: 'Tijd per dag (seconden)', html: (r, days) => {
-    const t = days.filter(x => x.s != null).map(x => x.s);
-    return chart(t) + summary(t, ' s');
+    const t = days.filter(x => x.s != null);
+    return chart(t.map(x => ({d: x.d, v: x.s}))) + summary(t.map(x => x.s), ' s');
   }},
   {title: 'Per categorie', html: r => '<table><tr><th></th><th>Score</th><th>Variantie</th><th>Tijd</th><th>Var.</th></tr>' +
     Object.entries(CATEGORIES).map(([cat, [label, icon]]) => {

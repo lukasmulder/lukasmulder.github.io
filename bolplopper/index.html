@@ -19,8 +19,9 @@ footer{padding-bottom:max(12px,env(safe-area-inset-bottom));text-align:center}
 #map{flex:1;min-height:0;background:var(--sea)}
 #question{font-size:1.5rem;font-weight:800}
 #info{min-height:1.4em;white-space:pre-line}
-#scores{display:inline-grid;grid-template-columns:auto auto;column-gap:24px;text-align:left}
-#scores span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
+#scores{display:inline-grid;grid-template-columns:auto auto auto;column-gap:10px;text-align:left;margin-top:4px}
+#scores span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums}
+.time{margin-top:4px;font-size:.85rem;opacity:.6}
 button{width:100%;margin-top:8px;padding:14px;border:0;border-radius:12px;background:var(--ink);color:var(--panel);font:800 1.1rem inherit;font-family:inherit}
 button:disabled{opacity:.35}
 .leaflet-container .leaflet-control-attribution{font-size:10px}

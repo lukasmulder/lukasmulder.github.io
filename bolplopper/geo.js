@@ -1,4 +1,5 @@
 // Afstand van een gok tot een plek. Binnen een gebied = 0 km.
+// De marge van 1 km zit al in de gebieden zelf (zie pad() in generate.py).
 function haversine(a, b) {
   const r = Math.PI / 180;
   const h = Math.sin((b.lat - a.lat) * r / 2) ** 2 +
@@ -12,7 +13,13 @@ const isSeam = (a, b) => Math.abs(a[0]) > 179.99 && Math.abs(b[0]) > 179.99 ||
   Math.abs(a[1]) > 89.99 && Math.abs(b[1]) > 89.99;
 
 function nearest(g, place) {
-  if (!place.geom) return {km: haversine(g, place), at: place};
+  if (!place.geom) {
+    // Punt met 'raak'-straal: binnen place.tol km is een perfecte score
+    const d = haversine(g, place), tol = place.tol || 0;
+    if (d <= tol) return {km: 0, at: g};
+    const f = tol / d;
+    return {km: d - tol, at: {lat: place.lat + (g.lat - place.lat) * f, lng: place.lng + wrap(g.lng - place.lng) * f}};
+  }
   const {type, coordinates: c} = place.geom;
   const area = type.includes('Polygon');
   const lines = type === 'Polygon' || type === 'MultiLineString' ? c
@@ -34,7 +41,6 @@ function nearest(g, place) {
     }
   }
   const km = haversine(g, at);
-  // Rivieren: binnen 10 km telt als raak
-  return inside || (!area && km <= 10) ? {km: 0, at: g} : {km, at};
+  return inside ? {km: 0, at: g} : {km, at};
 }
 if (typeof module !== 'undefined') module.exports = {nearest, isSeam};
