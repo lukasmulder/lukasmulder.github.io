@@ -254,7 +254,7 @@ Promise.all([getJson('days/index.json'), getJson(`days/${today}.json`).catch(() 
   map.on('moveend zoomend', syncBorders);
   syncBorders();
   map.invalidateSize();
-  if (location.hostname === 'localhost' && location.search === '?reset' && (typeof ALLOW_RESET === 'undefined' || ALLOW_RESET)) {
+  if (location.search === '?reset' && (typeof ALLOW_RESET === 'undefined' || ALLOW_RESET)) {
     save(RECORDS, load(RECORDS, []).filter(r => r.d !== today));
     localStorage.removeItem(START);
   }
